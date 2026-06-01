@@ -1,0 +1,27 @@
+# =============================================================================
+# Render Blueprint — AtlasASM Backend
+# Deploy: connect GitHub repo, Render auto-detects this file
+# =============================================================================
+
+services:
+  - type: web
+    name: atlasasm-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: MONGODB_URL
+        sync: false
+      - key: MONGODB_DB
+        value: atlasasm
+      - key: REDIS_URL
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://atlasasm.vercel.app
