@@ -1,5 +1,3 @@
-import { Shield } from 'lucide-react';
-
 interface PageHeaderProps {
   title: string;
   description: string;

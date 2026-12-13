@@ -63,6 +63,10 @@ export interface GraphNode {
   status: 'alive' | 'dead' | 'unknown';
   tech_stack: string[];
   open_ports: number[];
+  ip_addresses?: string[];
+  data?: {
+    subdomain?: string;
+  };
 }
 
 export interface GraphEdge {
