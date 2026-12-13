@@ -34,8 +34,7 @@ async def connect_db() -> None:
         await _client.admin.command("ping")
         logger.info("MongoDB connection established — database: %s", settings.MONGODB_DB)
     except Exception as exc:
-        logger.error("MongoDB ping failed: %s", exc)
-        raise
+        logger.warning("MongoDB ping failed (continuing startup): %s", exc)
 
 
 async def close_db() -> None:

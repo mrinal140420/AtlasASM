@@ -7,7 +7,7 @@ services:
   - type: web
     name: atlasasm-backend
     runtime: docker
-    dockerfilePath: ./backend/Dockerfile
+    dockerfilePath: ./Dockerfile
     plan: free
     healthCheckPath: /health
     envVars:
