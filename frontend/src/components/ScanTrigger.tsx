@@ -4,7 +4,7 @@ import { api } from '../lib/api';
 
 export function ScanTrigger({ onTriggered }: { onTriggered?: () => void }) {
   const [target, setTarget] = useState('');
-  const [modules, setModules] = useState<string[]>(['discovery', 'fingerprint', 'ports']);
+  const [modules, setModules] = useState<string[]>(['discovery', 'fingerprint', 'security']);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -69,7 +69,7 @@ export function ScanTrigger({ onTriggered }: { onTriggered?: () => void }) {
         <div>
           <label className="block text-sm font-medium text-text-secondary mb-2">Modules</label>
           <div className="flex flex-wrap gap-2">
-            {['discovery', 'fingerprint', 'ports'].map(mod => (
+            {['discovery', 'fingerprint', 'security'].map(mod => (
               <button
                 key={mod}
                 type="button"

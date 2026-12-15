@@ -6,19 +6,51 @@ for discovered assets.
 """
 
 import logging
+import os
+import sys
 from typing import Literal, Optional
 
 from bson import ObjectId
 from bson.errors import InvalidId
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel
 
 from database.connection import assets_collection, snapshots_collection
 from models.asset import AssetResponse
 from models.snapshot import SnapshotResponse
 
+_project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if _project_root not in sys.path:
+    sys.path.insert(0, _project_root)
+
+from risk_engine.rules import RULES_BY_NAME
+from risk_engine.scorer import score_asset
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/assets", tags=["assets"])
+
+
+class FindingTriageRequest(BaseModel):
+    """Request body for updating a finding's triage status on an asset."""
+
+    factor: str
+    status: Literal["open", "accepted_risk", "false_positive"]
+
+
+@router.get("/rules/catalog")
+async def get_rules_catalog() -> dict[str, dict]:
+    """Return risk rule descriptions, severities, and remediation guidance."""
+    return {
+        name: {
+            "name": rule.name,
+            "description": rule.description,
+            "severity": rule.severity,
+            "weight": rule.weight,
+            "remediation": rule.remediation,
+        }
+        for name, rule in RULES_BY_NAME.items()
+    }
 
 
 @router.get("")
@@ -124,3 +156,37 @@ async def get_asset_history(asset_id: str) -> list[SnapshotResponse]:
     )
     docs = await cursor.to_list(length=365)  # up to a year of daily snapshots
     return [SnapshotResponse.from_mongo(doc) for doc in docs]
+
+
+@router.patch("/{asset_id}/findings")
+async def triage_asset_finding(asset_id: str, body: FindingTriageRequest) -> AssetResponse:
+    """Update triage status for a risk factor on an asset and immediately re-score."""
+    try:
+        oid = ObjectId(asset_id)
+    except (InvalidId, Exception):
+        raise HTTPException(status_code=400, detail="Invalid asset ID format")
+
+    col = assets_collection()
+    doc = await col.find_one({"_id": oid})
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Asset not found")
+
+    finding_status = dict(doc.get("finding_status") or {})
+    finding_status[body.factor] = body.status
+
+    doc["finding_status"] = finding_status
+    new_score, new_factors = score_asset(doc)
+
+    await col.update_one(
+        {"_id": oid},
+        {
+            "$set": {
+                "finding_status": finding_status,
+                "risk_score": new_score,
+                "risk_factors": new_factors,
+            }
+        },
+    )
+
+    updated = await col.find_one({"_id": oid})
+    return AssetResponse.from_mongo(updated)

@@ -42,18 +42,33 @@ async def ensure_indexes() -> None:
         scans = scans_collection()
         await scans.create_index("target", name="idx_scans_target")
         await scans.create_index("status", name="idx_scans_status")
+        await scans.create_index(
+            "started_at",
+            expireAfterSeconds=30 * 24 * 3600,
+            name="idx_scans_ttl_30d",
+        )
 
         # ── Alerts ──────────────────────────────────────────────────────────
         alerts = alerts_collection()
         await alerts.create_index("target", name="idx_alerts_target")
         await alerts.create_index("severity", name="idx_alerts_severity")
         await alerts.create_index("created_at", name="idx_alerts_created_at")
+        await alerts.create_index(
+            "created_at",
+            expireAfterSeconds=30 * 24 * 3600,
+            name="idx_alerts_ttl_30d",
+        )
         await alerts.create_index("dismissed", name="idx_alerts_dismissed")
 
         # ── Snapshots ───────────────────────────────────────────────────────
         snapshots = snapshots_collection()
         await snapshots.create_index("asset_id", name="idx_snapshots_asset_id")
         await snapshots.create_index("snapshot_date", name="idx_snapshots_snapshot_date")
+        await snapshots.create_index(
+            "created_at",
+            expireAfterSeconds=30 * 24 * 3600,
+            name="idx_snapshots_ttl_30d",
+        )
 
         # ── Relationships ───────────────────────────────────────────────────
         rels = relationships_collection()

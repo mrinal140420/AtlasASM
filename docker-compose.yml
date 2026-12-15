@@ -18,34 +18,21 @@ services:
       timeout: 5s
       retries: 5
 
-  redis:
-    image: redis:7-alpine
-    container_name: atlasasm-redis
-    ports:
-      - "6379:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   backend:
     build:
-      context: ./backend
+      context: .
       dockerfile: Dockerfile
     container_name: atlasasm-backend
     command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
     depends_on:
       mongodb:
         condition: service_healthy
-      redis:
-        condition: service_healthy
     env_file:
       - .env.local
     ports:
       - "8000:8000"
     volumes:
-      - ./backend:/app
+      - ./backend:/app/backend
       - ./scanners:/app/scanners
       - ./risk_engine:/app/risk_engine
       - ./monitoring:/app/monitoring

@@ -22,7 +22,7 @@ class ScanCreate(BaseModel):
 
     target: str
     modules: list[str] = Field(
-        default_factory=lambda: ["discovery", "fingerprint", "ports"],
+        default_factory=lambda: ["discovery", "fingerprint", "security"],
         description="Scan modules to execute.",
     )
 

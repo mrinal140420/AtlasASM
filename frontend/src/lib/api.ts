@@ -49,6 +49,16 @@ export const api = {
 
   getAssetHistory: (id: string) => request<Snapshot[]>(`/assets/${id}/history`),
 
+  triageFinding: (
+    id: string,
+    factor: string,
+    status: 'open' | 'accepted_risk' | 'false_positive'
+  ) =>
+    request<Asset>(`/assets/${id}/findings`, {
+      method: 'PATCH',
+      body: JSON.stringify({ factor, status }),
+    }),
+
   // Scans
   triggerScan: (target: string, modules: string[]) =>
     request<{ scan_id: string; status: string }>('/scans', {

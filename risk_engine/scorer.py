@@ -1,39 +1,41 @@
 from .rules import RULES
 
+
 def score_asset(asset: dict) -> tuple[int, list[str]]:
-    """Score an asset based on defined rules with contextual multipliers."""
+    """Score an asset based on defined rules, contextual multipliers, and triage status."""
     score = 0
-    factors = []
-    
+    factors: list[str] = []
+    finding_status: dict[str, str] = asset.get("finding_status") or {}
+
     for rule in RULES:
         if rule.check(asset):
-            score += rule.weight
             factors.append(rule.name)
-            
-    # Apply Contextual Multipliers
+            status = finding_status.get(rule.name, "open")
+            if status in ("accepted_risk", "false_positive"):
+                continue
+            score += rule.weight
+
+    # Apply Contextual Multipliers only on active/open factors
+    active_factors = {
+        f for f in factors if finding_status.get(f, "open") == "open"
+    }
     multiplier = 1.0
-    
-    # 1. Unencrypted Admin Panel (Extremely High Risk)
-    if "admin_panel_detected" in factors and "no_https" in factors:
+
+    if "admin_panel_detected" in active_factors and "no_https" in active_factors:
         multiplier = max(multiplier, 1.5)
         factors.append("context_unencrypted_admin")
-        
-    # 2. Exposed Database on Dev/Staging (Likely weak/default credentials)
-    if "exposed_database_port" in factors and "dev_staging_asset" in factors:
+
+    if "exposed_database_port" in active_factors and "dev_staging_asset" in active_factors:
         multiplier = max(multiplier, 1.2)
         factors.append("context_dev_database_exposed")
-        
-    # 3. Router Admin Panel Unencrypted
-    if "exposed_router_admin" in factors and "no_https" in factors:
-        multiplier = max(multiplier, 1.3)
-        factors.append("context_unencrypted_router")
 
-    # 4. Auth/VPN Domain Unencrypted
-    if "sensitive_auth_domain" in factors and "no_https" in factors:
+    if "sensitive_auth_domain" in active_factors and "no_https" in active_factors:
         multiplier = max(multiplier, 1.5)
         factors.append("context_unencrypted_auth")
 
-    # Calculate final score
+    if "exposed_secrets_detected" in active_factors and "dev_staging_asset" in active_factors:
+        multiplier = max(multiplier, 1.2)
+        factors.append("context_dev_secrets_exposed")
+
     final_score = int(score * multiplier)
-    
     return min(final_score, 100), factors

@@ -3,12 +3,59 @@ export interface Asset {
   target: string;
   subdomain: string;
   ip_addresses: string[];
+  cname?: string | null;
+  cdn_provider?: string | null;
   status: 'alive' | 'dead' | 'unknown';
   http_status_code: number | null;
   title: string | null;
   tech_stack: string[];
+  service_stack?: {
+    frontend?: string[];
+    backend?: string[];
+    server?: string[];
+    cdn?: string[];
+    tools?: string[];
+  };
   open_ports: number[];
   services: Record<string, string>;
+  tls_info?: {
+    tls_valid?: boolean;
+    tls_self_signed?: boolean;
+    tls_issuer?: string | null;
+    tls_expires_at?: string | null;
+    tls_expiry_days?: number | null;
+    tls_protocol?: string | null;
+    tls_error?: string | null;
+  } | null;
+  tls_expiry_days?: number | null;
+  security_headers?: {
+    grade: string;
+    present: string[];
+    missing: string[];
+    leaking_headers: string[];
+  } | null;
+  security_header_grade?: string | null;
+  cookie_issues?: Array<{
+    cookie: string;
+    missing_flags: string[];
+  }>;
+  exposed_secrets?: Array<{
+    type: string;
+    redacted_value: string;
+    source: string;
+  }>;
+  exposed_paths?: Array<{
+    path: string;
+    finding: string;
+    status_code: number;
+  }>;
+  takeover_risk?: {
+    provider: string;
+    cname: string;
+    confidence: string;
+    reason: string;
+  } | null;
+  finding_status?: Record<string, 'open' | 'accepted_risk' | 'false_positive'>;
   risk_score: number;
   risk_factors: string[];
   first_seen: string;
